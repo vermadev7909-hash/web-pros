@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Web OS</title>
+  <style>
+    /* --- Base Reset & Fonts --- */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Arial, sans-serif;
+    }
+
+    /* --- Desktop Background --- */
+    body {
+      height: 100vh;
+      overflow: hidden;
+      background: url('https://images.unsplash.com/photo-1492144534655-ae79c964c9d7') center/cover no-repeat;
+      transition: background 0.3s ease;
+    }
+
+    /* --- Desktop Area --- */
+    .desktop {
+      height: calc(100vh - 55px);
+      padding: 20px;
+      position: relative;
+    }
+
+    /* --- Desktop Icons --- */
+    .icon {
+      width: 90px;
+      text-align: center;
+      color: #fff;
+      cursor: pointer;
+      margin-bottom: 20px;
+      user-select: none;
+    }
+    .icon:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+    }
+    .icon img {
+      width: 55px;
+      height: 55px;
+      margin-bottom: 8px;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4));
+    }
+
+    /* --- Taskbar --- */
+    .taskbar {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      height: 55px;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(10px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 20px;
+    }
+    .taskbar-left, .taskbar-right {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .taskbar button {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 18px;
+    }
+    .taskbar button:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+    .taskbar-right {
+      color: #fff;
+      font-size: 14px;
+    }
+
+    /* --- App Windows --- */
+    .window {
+      width: 500px;
+      height: 380px;
+      min-width: 320px;
+      min-height: 250px;
+      background: rgba(255, 255, 255, 0.96);
+      position: absolute;
+      top: 100px;
+      left: 150px;
+      border-radius: 10px;
+      display: none;
+      resize: both;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+    .window.maximized {
+      width: 95vw !important;
+      height: 85vh !important;
+      top: 10px !important;
+      left: 10px !important;
+    }
+    .title-bar {
+      background: #1e1e1e;
+      color: #fff;
+      padding: 10px 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: move;
+      font-weight: bold;
+      user-select: none;
+    }
+    .window-controls span {
+      margin-left: 12px;
+      cursor: pointer;
+      opacity: 0.8;
+    }
+    .window-controls span:hover { opacity: 1; }
+    .close-btn { color: #ff5f57; }
+    .content {
+      padding: 15px;
+      height: calc(100% - 44px);
+      overflow: auto;
+    }
+    input, select, textarea {
+      padding: 8px;
+      margin: 6px 0;
+      width: 100%;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+    button {
+      padding: 8px 12px;
+      border: none;
+      background: #0078d4;
+      color: white;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover { background: #106ebe; }
+
+    /* --- Calculator Grid --- */
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    /* --- File List --- */
+    .file-item {
+      padding: 8px;
+      border: 1px solid #ddd;
+      margin: 6px 0;
+      border-radius: 6px;
+      background: #f9f9f9;
+    }
+    .setting-box { margin-bottom: 15px; }
+  </style>
+</head>
+<body>
+
+  <!-- Desktop Icons -->
+  <div class="desktop">
+    <div class="icon" onclick="openApp('calculator')">
+      <img src="https://cdn-icons-png.flaticon.com/512/2920/2920277.png" alt="Calculator">
+      <p>Calculator</p>
+    </div>
+    <div class="icon" onclick="openApp('paint')">
+      <img src="https://cdn-icons-png.flaticon.com/512/1159/1159633.png" alt="Paint">
+      <p>Paint</p>
+    </div>
+    <div class="icon" onclick="openApp('browser')">
+      <img src="https://cdn-icons-png.flaticon.com/512/1006/1006771.png" alt="Browser">
+      <p>Browser</p>
+    </div>
+    <div class="icon" onclick="openApp('notepad')">
+      <img src="https://cdn-icons-png.flaticon.com/512/2991/2991112.png" alt="Notepad">
+      <p>Notepad</p>
+    </div>
+    <div class="icon" onclick="openApp('game')">
+      <img src="https://cdn-icons-png.flaticon.com/512/833/833472.png" alt="Flappy Bird">
+      <p>Flappy Bird</p>
+    </div>
+    <div class="icon" onclick="openApp('files')">
+      <img src="https://cdn-icons-png.flaticon.com/512/3767/3767084.png" alt="Files">
+      <p>Files</p>
+    </div>
+    <div class="icon" onclick="openApp('settings')">
+      <img src="https://cdn-icons-png.flaticon.com/512/2099/2099058.png" alt="Settings">
+      <p>Settings</p>
+    </div>
+
+    <!-- Calculator -->
+    <div class="window" id="calculator">
+      <div class="title-bar" onmousedown="startDrag(event, this.parentElement)">
+        Calculator
+        <div class="window-controls">
+          <span onclick="toggleMaximize('calculator')">⬜</span>
+          <span class="close-btn" onclick="closeApp('calculator')">✕</span>
+        </div>
+      </div>
+      <div class="content">
+        <input type="text" id="calcScreen" placeholder="0" readonly>
+        <div class="calc-grid">
+          <button onclick="calcInput('7')">7</button>
+          <button onclick="calcInput('8')">8</button>
+          <button onclick="calcInput('9')">9</button>
+          <button onclick="calcInput('/')">/</button>
+          <button onclick="calcInput('4')">4</button>
+          <button onclick="calcInput('5')">5</button>
+          <button onclick="calcInput('6')">6</button>
+          <button onclick="calcInput('*')">*</button>
+          <button onclick="calcInput('1')">1</button>
+          <button onclick="calcInput('2')">2</button>
+          <button onclick="calcInput('3')">3</button>
+          <button onclick="calcInput('-')">-</button>
+          <button onclick="calcInput('0')">0</button>
+          <button onclick="calculateResult()">=</button>
+          <button onclick="clearCalc()">C</button>
+          <button onclick="calcInput('+')">+</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Paint -->
+    <div class="window" id="paint" style="left:220px;">
+      <div class="title-bar" onmousedown="startDrag(event, this.parentElement)">
+        Paint
+        <div class="window-controls">
+          <span onclick="toggleMaximize('paint')">⬜</span>
+          <span class="close-btn" onclick="closeApp('paint')">✕</span>
+        </div>
+      </div>
+      <div class="content">
+        <div style="margin-bottom:10px;">
+          <button onclick="clearCanvas()">Clear Canvas</button>
+        </div>
+        <canvas id="paintCanvas" width="430" height="250" style="border:1px solid #ccc;cursor:crosshair;"></canvas>
+      </div>
+    </div>
+
+    <!-- Browser -->
+    <div class="window" id="browser" style="left:300px;">
+      <div class="title-bar" onmousedown="startDrag(event, this.parentElement)">
+        Browser
+        <div class="window-controls">
+          <span onclick="toggleMaximize('browser')">⬜</span>
+          <span class="close-btn" onclick="closeApp('browser')">✕</span>
+        </div>
+      </div>
+      <div class="content">
+        <input type="text" id="urlInput" placeholder="Enter website URL">
+        <button onclick="loadWebsite()">Go</button>
+        <iframe id="webFrame" width="100%" height="220" style="margin-top:10px;border:none;"></iframe>
+      </div>
+    </div>
+
+    <!-- Notepad -->
+    <div class="window" id="notepad" style="left:340px;">
+      <div class="title-bar" onmousedown="startDrag(event, this.parentElement)">
+        Notepad
+        <div class="window-controls">
+          <span onclick="toggleMaximize('notepad')">⬜</span>
+          <span class="close-btn" onclick="closeApp('notepad')">✕</span>
+        </div>
+      </div>
+      <div class="content">
+        <textarea id="notesArea" placeholder="Write your notes here..." style="width:100%;height:260px;resize:none;"></textarea>
+      </div>
+    </div>
+
+    <!-- Flappy Bird -->
+    <div class="window" id="game" style="left:420px;">
+      <div class="title-bar" onmousedown="startDrag(event, this.parentElement)">
+        Flappy Bird
+        <div class="window-controls">
+          <span onclick="toggleMaximize('game')">⬜</span>
+          <span class="close-btn" onclick="closeApp('game')">✕</span>
+        </div>
+      </div>
+      <div class="content">
+        <canvas id="gameCanvas" width="430" height="250" style="border:1px solid #ccc;"></canvas>
+        <p style="margin-top:8px;">Press Space to jump</p>
+      </div>
+    </div>
+
+    <!-- Files -->
+    <div class="window" id="files">
+      <div class="title-bar" onmousedown="startDrag(event, this.parentElement)">
+        Files
+        <div class="window-controls">
+          <span onclick="toggleMaximize('files')">⬜</span>
+          <span class="close-btn" onclick="closeApp('files')">✕</span>
+        </div>
+      </div>
+      <div class="content">
+        <h3>Add Files</h3>
+        <input type="text" id="fileName" placeholder="Enter file name">
+        <select id="fileType">
+          <option value="Photo">Photo</option>
+          <option value="Video">Video</option>
+          <option value="Document">Document</option>
+        </select>
+        <button onclick="createFile()">Add File</button>
+        <h3 style="margin-top:15px">Stored Files</h3>
+        <div id="fileList"></div>
+      </div>
+    </div>
+
+    <!-- Settings -->
+    <div class="window" id="settings" style="left:250px;">
+      <div class="title-bar" onmousedown="startDrag(event, this.parentElement)">
+        Settings
+        <div class="window-controls">
+          <span onclick="toggleMaximize('settings')">⬜</span>
+          <span class="close-btn" onclick="closeApp('settings')">✕</span>
+        </div>
+      <div class="content">
+        <div class="setting-box">
+          <h3>Storage</h3>
+          <p id="storageInfo">Used: 0 files</p>
+        </div>
+        <div class="setting-box">
+          <h3>Change Wallpaper</h3>
+          <select id="wallpaperSelect" onchange="updateWallpaper()">
+            <option value="https://images.unsplash.com/photo-1492144534655-ae79c964c9d7">Car</option>
+            <option value="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee">Mountains</option>
+            <option value="https://images.unsplash.com/photo-1506744038136-46273834b3fb">Nature</option>
+          </select>
+        </div>
+        <div class="setting-box">
+          <h3>System Info</h3>
+          <p>Version: Web OS v1.1</p>
+          <p>Status: Running</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Taskbar -->
+  <div class="taskbar">
+    <div class="taskbar-left">
+      <button onclick="openApp('calculator')" title="Calculator">🧮</button>
+      <button onclick="openApp('paint')" title="Paint">🎨</button>
+      <button onclick="openApp('browser')" title="Browser">🌐</button>
+      <button onclick="openApp('notepad')" title="Notepad">📝</button>
+      <button onclick="openApp('game')" title="Flappy Bird">🎮</button>
+      <button onclick="openApp('files')" title="Files">📁</button>
+      <button onclick="openApp('settings')" title="Settings">⚙️</button>
+    </div>
+    <div class="taskbar-right">
+      <div id="batteryStatus">🔋 Loading...</div>
+      <div id="clock"></div>
+      <button onclick="shutdown()" title="Power Off">⏻</button>
+    </div>
+  </div>
+
+  <script>
+    // --- Global State ---
+    let fileCount = 0;
+    let highestZIndex = 100;
+
+    // --- Window Management ---
+    function openApp(id) {
+      const appWindow = document.getElementById(id);
+      appWindow.style.display = 'block';
+      appWindow.style.zIndex = ++highestZIndex;
+    }
+
+    function closeApp(id) {
+      document.getElementById(id).style.display = 'none';
+    }
+
+    function toggleMaximize(id) {
+      document.getElementById(id).classList.toggle('maximized');
+    }
+
+    function startDrag(e, windowElement) {
+      windowElement.style.zIndex = ++highestZIndex;
+      let offsetX = e.clientX - windowElement.offsetLeft;
+      let offsetY = e.clientY - windowElement.offsetTop;
+
+      function drag(e) {
+        windowElement.style.left = (e.clientX - offsetX) + 'px';
+        windowElement.style.top = (e.clientY - offsetY) + 'px';
+      }
+
+      function stopDrag() {
+        document.removeEventListener('mousemove', drag);
+        document.removeEventListener('mouseup', stopDrag);
+      }
+
+      document.addEventListener('mousemove', drag);
+      document.addEventListener('mouseup', stopDrag);
+    }
+
+    // --- Calculator Logic ---
+    function calcInput(value) {
+      document.getElementById('calcScreen').value += value;
+    }
+
+    function clearCalc() {
+      document.getElementById('calcScreen').value = '';
+    }
+
+    function calculateResult() {
+      const screen = document.getElementById('calcScreen');
+      try {
+        screen.value = Function('"use strict";return (' + screen.value + ')')();
+      } catch {
+        screen.value = 'Error';
+      }
+    }
+
+    // --- Paint App ---
+    let isDrawing = false;
+    let paintCanvas, paintCtx;
+
+    window.addEventListener('load', () => {
+      paintCanvas = document.getElementById('paintCanvas');
+      if (paintCanvas) {
+        paintCtx = paintCanvas.getContext('2d');
+        paintCtx.lineWidth = 3;
+        paintCtx.lineCap = 'round';
+        paintCtx.lineJoin = 'round';
+
+        paintCanvas.addEventListener('mousedown', (e) => {
+          isDrawing = true;
+          paintCtx.beginPath();
+          paintCtx.moveTo(e.offsetX, e.offsetY);
+        });
+
+        paintCanvas.addEventListener('mousemove', (e) => {
+          if (!isDrawing) return;
+          paintCtx.lineTo(e.offsetX, e.offsetY);
+          paintCtx.stroke();
+        });
+
+        paintCanvas.addEventListener('mouseup', () => isDrawing = false);
+        paintCanvas.addEventListener('mouseleave', () => isDrawing = false);
+      }
+    });
+
+    function clearCanvas() {
+      if (paintCtx) paintCtx.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
+    }
+
+    // --- Browser ---
+    function loadWebsite() {
+      let url = document.getElementById('urlInput').value;
+      if (!url.startsWith('http')) url = 'https://' + url;
+      document.getElementById('webFrame').src = url;
+    }
+
+    // --- Flappy Bird Game ---
+    window.addEventListener('load', () => {
+      const canvas = document.getElementById('gameCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let birdY = 120, velocity = 0;
+      const gravity = 0.5, jumpStrength = -7;
+
+      function gameLoop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        velocity += gravity;
+        birdY += velocity;
+        birdY = Math.max(0, Math.min(birdY, 220));
+        
+        ctx.fillStyle = '#ffcc00';
+        ctx.beginPath();
+        ctx.arc(80, birdY, 15, 0, Math.PI * 2);
+        ctx.fill();
+        requestAnimationFrame(gameLoop);
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && document.getElementById('game').style.display === 'block') {
+          e.preventDefault();
+          velocity = jumpStrength;
+        }
+      });
+
+      gameLoop();
+    });
+
+    // --- Files App ---
+    function createFile() {
+      const name = document.getElementById('fileName').value.trim();
+      const type = document.getElementById('fileType').value;
+      if (!name) return alert('Please enter file name');
+
+      const fileElement = document.createElement('div');
+      fileElement.className = 'file-item';
+      fileElement.innerHTML = `<strong>${type}:</strong> ${name}`;
+      document.getElementById('fileList').appendChild(fileElement);
+
+      fileCount++;
+      document.getElementById('storageInfo').innerText = `Used: ${fileCount} files`;
+      document.getElementById('fileName').value = '';
+    }
+
+    // --- Settings ---
+    function updateWallpaper() {
+      const imgUrl = document.getElementById('wallpaperSelect').value;
+      document.body.style.backgroundImage = `url('${imgUrl}')`;
+    }
+
+    // --- System: Clock & Battery ---
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock').innerText = 
+        now.toLocaleDateString() + ' | ' + now.toLocaleTimeString();
+    }
+
+    async function updateBattery() {
+      const batteryEl = document.getElementById('batteryStatus');
+      if (navigator.getBattery) {
+        const battery = await navigator.getBattery();
+        const update = () => {
+          const percent = Math.round(battery.level * 100);
+          const charging = battery.charging ? ' ⚡' : '';
+          batteryEl.innerText = `🔋 ${percent}%${charging}`;
+        };
+        update();
+        battery.addEventListener('levelchange', update);
+        battery.addEventListener('chargingchange', update);
+      } else {
+        batteryEl.innerText = '🔋 N/A';
+      }
+    }
+
+    function shutdown() {
+      if (confirm('Do you want to shut down the Web OS?')) {
+        document.body.innerHTML = `
+          <div style="height:100vh;display:flex;justify-content:center;align-items:center;background:black;color:white;font-size:32px;">
+            Shutting Down...<br>System Closed
+          </div>
+        `;
+      }
+    }
+
+    // --- Initialize ---
+    setInterval(updateClock, 1000);
+    updateClock();
+    updateBattery();
+  </script>
+</body>
+</html>
